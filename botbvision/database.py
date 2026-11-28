@@ -4,6 +4,9 @@ runner suitable for SQLite deployments on small hosts.
 Schema versions:
     1 - initial schema (users, competitions, images, analyses, candidates,
         system_logs, integration_status)
+    2 - image identity columns on images (phash, source_classification,
+        verification_status, competition_guid, image_guid, source_url,
+        capture_timestamp, mime_type) and analyses.input_sha256
 """
 
 from __future__ import annotations
@@ -30,7 +33,20 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, rela
 
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+
+# Columns added in schema v2, as (table, column, DDL fragment).
+V2_COLUMNS = [
+    ("images", "phash", "VARCHAR(16)"),
+    ("images", "source_classification", "VARCHAR(32)"),
+    ("images", "verification_status", "VARCHAR(32)"),
+    ("images", "competition_guid", "VARCHAR(64)"),
+    ("images", "image_guid", "VARCHAR(64)"),
+    ("images", "source_url", "TEXT"),
+    ("images", "capture_timestamp", "VARCHAR(64)"),
+    ("images", "mime_type", "VARCHAR(64)"),
+    ("analyses", "input_sha256", "VARCHAR(64)"),
+]
 
 
 def _utcnow() -> _dt.datetime:
@@ -79,6 +95,15 @@ class ImageRecord(Base):
     file_size_bytes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     is_full_resolution: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     source: Mapped[str] = mapped_column(String(64), default="upload", nullable=False)
+    # -- image identity (schema v2) --
+    phash: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    source_classification: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    verification_status: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    competition_guid: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    image_guid: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    source_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    capture_timestamp: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    mime_type: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     created_at: Mapped[_dt.datetime] = mapped_column(DateTime, default=_utcnow)
 
     competition: Mapped[Optional[Competition]] = relationship(back_populates="images")
@@ -91,6 +116,8 @@ class Analysis(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     image_fk: Mapped[int] = mapped_column(ForeignKey("images.id"), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    # SHA-256 of the exact original bytes analysed, recorded with the result.
+    input_sha256: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     engine_version: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     models_used: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON list
     best_confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
@@ -162,7 +189,7 @@ class Database:
     def __init__(self, database_url: str, storage_dir: str = "storage") -> None:
         if database_url.startswith("sqlite:///") and ":memory:" not in database_url:
             path = database_url.replace("sqlite:///", "", 1)
-            if path and not path.startswith("/"):
+            if path:
                 os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         self.engine = create_engine(database_url, future=True)
 
@@ -186,12 +213,22 @@ class Database:
                     f"schema v{SCHEMA_VERSION}; refusing to downgrade"
                 )
             if current < SCHEMA_VERSION:
-                s.execute(text("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)"))
+                self._apply_incremental(s, current)
                 s.execute(text("DELETE FROM schema_version"))
                 s.execute(text("INSERT INTO schema_version (version) VALUES (:v)"), {"v": SCHEMA_VERSION})
                 s.commit()
                 log.info("database migrated to schema version %s", SCHEMA_VERSION)
         return SCHEMA_VERSION
+
+    def _apply_incremental(self, session: Session, current: int) -> None:
+        """Apply column migrations step by step (SQLite ALTER TABLE ADD COLUMN)."""
+        if current < 2:
+            for table, column, ddl in V2_COLUMNS:
+                try:
+                    session.execute(
+                        text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+                except Exception:  # noqa: BLE001 - column already exists
+                    log.debug("column %s.%s already present", table, column)
 
     # -- convenience helpers -------------------------------------------------
     def log_event(self, level: str, component: str, message: str) -> None:

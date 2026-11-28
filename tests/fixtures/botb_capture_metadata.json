@@ -1,0 +1,171 @@
+{
+  "savedAt": "2026-11-28T16:50:59.146Z",
+  "pageUrl": "https://www.botb.com/spot-the-ball?cguid=f148370b-5f2b-479a-92ac-b411bdfc4103",
+  "competitionGuid": "f148370b-5f2b-479a-92ac-b411bdfc4103",
+  "pageTitle": "Spot The Ball",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Safari/605.1.15",
+  "devicePixelRatio": 3,
+  "viewport": {
+    "w": 430,
+    "h": 775
+  },
+  "crosshair": {
+    "text": "X:2208  Y:1664",
+    "x": 2208,
+    "y": 1664,
+    "rect": {
+      "x": 172,
+      "y": 284,
+      "w": 94,
+      "h": 17
+    }
+  },
+  "imageCounter": {
+    "text": "1/73",
+    "current": 1,
+    "total": 73
+  },
+  "toolbar": {
+    "placeButton": {
+      "tag": "span",
+      "id": null,
+      "class": "stbbtn place active",
+      "title": null,
+      "ariaLabel": null,
+      "text": "Place",
+      "disabled": false,
+      "opacity": "1",
+      "rect": {
+        "x": 0,
+        "y": 725,
+        "w": 430,
+        "h": 50
+      },
+      "html": "<span class=\"stbbtn place active\">Place</span>"
+    },
+    "buttons": [
+      {
+        "tag": "span",
+        "id": null,
+        "class": "stbbtn practice-confirm",
+        "title": null,
+        "ariaLabel": null,
+        "text": "Confirm",
+        "disabled": false,
+        "opacity": "1",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "html": "<span class=\"stbbtn practice-confirm\">Confirm</span>"
+      },
+      {
+        "tag": "span",
+        "id": null,
+        "class": "stbbtn replace",
+        "title": null,
+        "ariaLabel": null,
+        "text": "Replace",
+        "disabled": false,
+        "opacity": "1",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "html": "<span class=\"stbbtn replace\">Replace</span>"
+      },
+      {
+        "tag": "span",
+        "id": null,
+        "class": "stbbtn go-to-unplayed-ticket",
+        "title": null,
+        "ariaLabel": null,
+        "text": "Go To Unplayed Tickets",
+        "disabled": false,
+        "opacity": "1",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "html": "<span class=\"stbbtn go-to-unplayed-ticket\">Go To Unplayed Tickets</span>"
+      },
+      {
+        "tag": "span",
+        "id": null,
+        "class": "stbbtn checkout",
+        "title": null,
+        "ariaLabel": null,
+        "text": "Checkout",
+        "disabled": false,
+        "opacity": "1",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "html": "<span class=\"stbbtn checkout\">Checkout</span>"
+      }
+    ]
+  },
+  "gameContainerHtml": "<div class=\"cta-buttons-container active place\" style=\"width: 430px; left: 0px; top: 725px;\"><span class=\"stbbtn practice-confirm\">Confirm</span><span class=\"stbbtn place active\">Place</span><span class=\"stbbtn replace\">Replace</span><span class=\"stbbtn go-to-unplayed-ticket\">Go To Unplayed Tickets</span><span class=\"stbbtn checkout\">Checkout</span></div>",
+  "image": {
+    "found": true,
+    "kind": "img",
+    "naturalWidth": 2208,
+    "naturalHeight": 1668,
+    "src": "https://www.botb.com/umbraco/botb/spottheball/getcompetitionpicture/?competitionpictureguid=16b896bb-a02f-4872-b20a-49b03cdfd4e9&size=source&1795884639529",
+    "displayRect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "displayToNaturalScale": null,
+    "alt": null,
+    "srcset": null,
+    "crossOrigin": null,
+    "resourceTiming": {
+      "url": "https://www.botb.com/umbraco/botb/spottheball/getcompetitionpicture/?competitionpictureguid=16b896bb-a02f-4872-b20a-49b03cdfd4e9&size=source&1795884639529",
+      "transferSize": 324649,
+      "encodedBodySize": 324349,
+      "decodedBodySize": 324313,
+      "duration": 265
+    },
+    "responseHeaders": {
+      "access-control-allow-headers": "Content-Type",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-expose-headers": "Request-Context",
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cache-control": "no-cache",
+      "content-length": "324313",
+      "content-security-policy": "frame-ancestors 'self';",
+      "content-type": "image/jpeg",
+      "date": "Sat, 28 Nov 2026 16:50:58 GMT",
+      "expires": "-1",
+      "pragma": "no-cache",
+      "request-context": "appId=cid-v1:f0a5b00e-564e-4b2d-b2d6-f2c8045b6bc1",
+      "server": "Microsoft-IIS/10.0",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "via": "1.1 f30783a6953e140bdb60df1d9ee73742.cloudfront.net (CloudFront)",
+      "x-amz-cf-id": "_TwtmLXYsRKVTZy0sA6vYXza9OVaob3hBY0dcLukEXtD0r1kPfUmjw==",
+      "x-amz-cf-pop": "LHR5-P2",
+      "x-cache": "Miss from cloudfront",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "sameorigin",
+      "x-xss-protection": "1; mode=block"
+    },
+    "fileSizeBytes": 324313,
+    "mimeType": "image/jpeg",
+    "fileWidth": 2208,
+    "fileHeight": 1668,
+    "note": "original file bytes via fetch"
+  },
+  "capturedJson": []
+}

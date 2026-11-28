@@ -58,3 +58,34 @@ Telegram reply / web result page ranked candidates: px + normalised coords,
 - Add metrics: when you have verified ground truth, add an evaluation script
   that reads `ground_truth` + `candidates` tables and computes mean pixel
   error, normalised error and top-k accuracy.
+
+## Image identity & verification gate
+
+```
+owner upload / live retrieval
+        |
+        v
+image_identity.measure_image_file()   sha256, dHash phash, dims, size, MIME
+        |
+        v
+verify_image_matches(expected)        EXACT match required when an identity
+        |                             is registered; mismatch raises
+        |                             ImageVerificationError BEFORE analysis
+        v
+AnalysisService.run()                 source classification recorded
+  (TEST_FIXTURE / DEMONSTRATION / UNKNOWN refused in production)
+        |
+        v
+Database schema v2                    images: phash, source_classification,
+        |                             verification_status, competition_guid,
+        |                             image_guid, source_url, capture ts, MIME
+        |                             analyses: input_sha256
+        v
+BotbClient.fetch_competition_picture  optional self-retrieval from BOTB's
+                                      public endpoint; CONFIRMED_MATCHES_LIVE
+```
+
+Incident note: an earlier build silently analysed a stored, unrelated
+6000x3376 football photograph in place of the real competition image. The
+identity system, competition-scoped image lookup and the pre-analysis
+verification gate exist to make that class of failure impossible.

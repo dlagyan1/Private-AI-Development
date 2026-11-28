@@ -1,0 +1,23 @@
+# Secrets and credentials - NEVER commit real values
+.env
+.env.*
+!.env.example
+
+# Uploaded/archived competition images and analysis output
+storage/
+*.db
+*.sqlite*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Credentials documents - explicitly excluded after the plaintext-credentials
+# incident in the original ZIP upload
+*credentials*
+*Account and Project Details*

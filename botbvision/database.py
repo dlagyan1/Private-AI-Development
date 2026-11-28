@@ -186,6 +186,7 @@ class Database:
                     f"schema v{SCHEMA_VERSION}; refusing to downgrade"
                 )
             if current < SCHEMA_VERSION:
+                s.execute(text("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)"))
                 s.execute(text("DELETE FROM schema_version"))
                 s.execute(text("INSERT INTO schema_version (version) VALUES (:v)"), {"v": SCHEMA_VERSION})
                 s.commit()

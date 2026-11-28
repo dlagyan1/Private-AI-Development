@@ -16,11 +16,13 @@ from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import text
 
 from .analysis import AnalysisService
 from .botb_client import BotbClient
 from .config import Config
 from .database import Analysis, Candidate as CandidateRow, Database
+from .image_identity import ImageVerificationError
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +61,25 @@ def _check_owner(request: Request, config: Config) -> None:
     token = request.query_params.get("token") or request.headers.get("X-Access-Token")
     if not token or not secrets.compare_digest(token, expected):
         raise HTTPException(status_code=401, detail="unauthorised")
+
+
+@app.get("/health")
+def health() -> "JSONResponse":
+    """Liveness + storage probe for container orchestrators and uptime checks.
+
+    Deliberately unauthenticated and secret-free: it reports only whether the
+    process is up and the database is readable. Used by the Docker/systemd
+    health checks (see deploy/ and docker-compose.yml).
+    """
+    from fastapi.responses import JSONResponse
+    try:
+        config = Config.from_env()
+        with Database(config.database_url, config.storage_dir).session() as s:
+            s.execute(text("SELECT 1"))
+        return JSONResponse({"status": "healthy", "database": "ok"})
+    except Exception:  # noqa: BLE001 - health must never leak details
+        return JSONResponse({"status": "degraded", "database": "error"},
+                            status_code=503)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -103,9 +124,12 @@ async def upload(request: Request, image: UploadFile = File(...),
     with os.fdopen(fd, "wb") as f:
         f.write(await image.read())
     try:
-        analysis = service.run(tmp_path, competition_id=competition or "manual",
-                               source="web")
+        analysis = service.run(
+            tmp_path, competition_id=competition or "manual", source="web",
+            classification="USER_SUPPLIED_ORIGINAL")
         return RedirectResponse(f"/analysis/{analysis.id}", status_code=303)
+    except ImageVerificationError as exc:
+        raise HTTPException(status_code=409, detail=f"image identity mismatch: {exc}")
     finally:
         try:
             os.unlink(tmp_path)

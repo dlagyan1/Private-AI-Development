@@ -13,7 +13,7 @@ Stage C (fusion):
   - separate local evidence from model inference
 
 The engine NEVER claims a candidate is the true ball position. Every candidate
-carries supporting evidence, contradictory evidence and the methods used.
+ carries supporting evidence, contradictory evidence and the methods used.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from .providers.zai_vlm import VLMCandidate, VLMResponse
 
 log = logging.getLogger(__name__)
 
-ENGINE_VERSION = "cv-engine-0.1.0"
+ENGINE_VERSION = "cv-engine-0.1.1"
 # Two candidates closer than this (normalised) are merged.
 MERGE_DISTANCE_NORM = 0.06
 
@@ -61,7 +61,14 @@ class Candidate:
 
 
 class LocalVisionStage:
-    """Deterministic OpenCV heuristics. Evidence is conservative and honest."""
+    """Deterministic OpenCV heuristics. Evidence is conservative and honest.
+
+    Large images are analysed at a bounded working resolution and coordinates
+    are reported normalised, which is resolution-invariant, so the mapping
+    back to the original image is exact (verified by tests).
+    """
+
+    MAX_CV_SIDE = 1600  # px on the longest side for the CV working copy
 
     def __init__(self) -> None:
         self._face_cascade = None
@@ -74,9 +81,25 @@ class LocalVisionStage:
     def analyse(self, image_bgr: np.ndarray) -> Tuple[List[VLMCandidate], List[str]]:
         """Return candidate positions (normalised) plus observations."""
         h, w = image_bgr.shape[:2]
+        observations: List[str] = []
+
+        # Bound the working resolution: OpenCV stages (Gaussian saliency,
+        # HoughCircles, Haar cascades) are superlinear in pixel count. All
+        # outputs are normalised, so analysing a uniform downscale is exact.
+        scale = 1.0
+        if max(w, h) > self.MAX_CV_SIDE:
+            scale = self.MAX_CV_SIDE / max(w, h)
+            image_bgr = cv2.resize(image_bgr,
+                                   (max(1, round(w * scale)), max(1, round(h * scale))),
+                                   interpolation=cv2.INTER_AREA)
+            h, w = image_bgr.shape[:2]
+            observations.append(
+                f"CV stages ran on a bounded {w}x{h} working copy "
+                f"(scale {scale:.3f} of the original); all coordinates are "
+                "normalised, so mapping to the original is exact")
+
         gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
         candidates: List[VLMCandidate] = []
-        observations: List[str] = []
 
         # Stage A1: saliency hotspots (regions that draw visual attention).
         saliency = cv2.normalize(gray.astype(np.float32), None, 0, 1, cv2.NORM_MINMAX)
@@ -114,20 +137,25 @@ class LocalVisionStage:
         if circles is not None:
             for c in circles[0][:3]:
                 cx, cy, r = float(c[0]), float(c[1]), float(c[2])
+                r_orig = int(r / scale) if scale < 1.0 else int(r)
                 candidates.append(VLMCandidate(
                     x_norm=cx / w, y_norm=cy / h,
                     confidence=0.45,
-                    evidence=f"circular region of radius ~{int(r)} px (ball-like shape)",
+                    evidence=f"circular region of radius ~{r_orig} px in the original image (ball-like shape)",
                     model="opencv-houghcircles",
                 ))
-                observations.append(f"circular blob at ({int(cx)},{int(cy)}) r={int(r)}")
+                observations.append(
+                    f"circular blob at original-image ({int(cx / scale)},{int(cy / scale)}) r={r_orig}")
 
         # Stage A3: faces -> head positions. Gaze direction is NOT claimed.
         if self._face_cascade is not None and not self._face_cascade.empty():
             faces = self._face_cascade.detectMultiScale(gray, scaleFactor=1.1,
                                                         minNeighbors=5, minSize=(24, 24))
             for (fx, fy, fw, fh) in faces[:8]:
-                observations.append(f"face/head detected at ({fx},{fy}) size {fw}x{fh}")
+                obs_x, obs_y = int(fx / scale), int(fy / scale)
+                obs_w = int(fw / scale)
+                observations.append(
+                    f"face/head detected at original-image ({obs_x},{obs_y}) size {obs_w}x{obs_w}")
                 # A head alone is weak evidence: heads often look AWAY from ball.
                 candidates.append(VLMCandidate(
                     x_norm=(fx + fw / 2) / w,

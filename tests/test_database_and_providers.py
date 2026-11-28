@@ -18,9 +18,41 @@ from botbvision.botb_client import BotbClient
 def test_migrations_apply(tmp_path):
     db = Database(f"sqlite:///{tmp_path}/test.db")
     version = db.migrate()
-    assert version == 1
+    assert version == 2
     # idempotent
-    assert db.migrate() == 1
+    assert db.migrate() == 2
+
+
+def test_v1_to_v2_migration_adds_identity_columns(tmp_path):
+    """A schema-v1 database (e.g. from an older deployment) must upgrade to
+    v2 and gain the image-identity columns without data loss."""
+    import sqlalchemy as sa
+
+    db_path = str(tmp_path / "upgrade.db")
+    engine = sa.create_engine(f"sqlite:///{db_path}")
+    with engine.begin() as conn:
+        for stmt in [
+            "CREATE TABLE schema_version (version INTEGER NOT NULL)",
+            "INSERT INTO schema_version (version) VALUES (1)",
+            "CREATE TABLE images (id INTEGER PRIMARY KEY, competition_fk INTEGER, "
+            "sha256 VARCHAR(64), original_path VARCHAR(512), width INTEGER, "
+            "height INTEGER, file_format VARCHAR(32), file_size_bytes INTEGER, "
+            "is_full_resolution BOOLEAN, source VARCHAR(64), created_at DATETIME)",
+        ]:
+            conn.execute(sa.text(stmt))
+    db = Database(f"sqlite:///{db_path}")
+    assert db.migrate() == 2
+    with db.session() as s:
+        s.execute(sa.text(
+            "INSERT INTO images (sha256, original_path, width, height) "
+            "VALUES (:sha, '/tmp/old.jpg', 100, 100)"),
+            {"sha": "b" * 64})
+        s.commit()
+    with db.session() as s:
+        row = s.execute(sa.text(
+            "SELECT sha256, source_classification, phash FROM images")).first()
+        assert row[0] == "b" * 64
+        assert row[1] is None  # identity columns present, backfilled empty
 
 
 def test_candidate_persistence_roundtrip(tmp_path):
@@ -138,8 +170,10 @@ def test_analyse_image_requires_key():
 def test_botb_not_configured():
     client = BotbClient(Config())
     st = client.status()
-    assert st.mode == "not_configured"
+    # The client never reports "not_configured"; it always falls back honestly.
+    assert st.mode == "manual_upload_fallback"
     assert not st.connected
+    assert "BOTB_EMAIL / BOTB_PASSWORD not set" in st.detail
 
 
 def test_botb_manual_fallback_default(monkeypatch):
